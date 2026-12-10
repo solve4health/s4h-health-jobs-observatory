@@ -1,0 +1,77 @@
+name: Scheduled update
+
+# Runs on Mondays and Fridays at 06:00 SAST (04:00 UTC). Also runnable by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 4 * * 1,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  issues: write
+
+concurrency:
+  group: scheduled-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HJO_SITE_URL: ${{ vars.HJO_SITE_URL }}
+      HJO_CNAME: ${{ vars.HJO_CNAME }}
+      HJO_CONTACT_EMAIL: ${{ vars.HJO_CONTACT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q
+      - name: Collect from official sources
+        run: python -m observatory collect
+      - name: Build site
+        run: python -m observatory build
+      - name: Record the run date (keeps the schedule active; no data is stored)
+        run: |
+          git config user.name "hjo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +%F > .github/last-run
+          git add .github/last-run
+          git diff --cached --quiet || git commit -m "Run $(date -u +%F)"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Check source health
+        id: health
+        continue-on-error: true
+        run: python -m observatory status
+      - name: Open or update an issue when a source fails
+        if: steps.health.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Source check failed"
+          body="$(python -m observatory status || true)"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "$(date -u +%F)"$'\n```\n'"$body"$'\n```'
+          else
+            gh issue create --title "$title" --body $'A source could not be read today. Listings from it stay on the site until they close.\n```\n'"$body"$'\n```'
+          fi
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

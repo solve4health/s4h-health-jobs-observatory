@@ -1,0 +1,36 @@
+name: Report a missing or incorrect vacancy
+description: Tell us about a public sector health vacancy that is missing, wrong or withdrawn.
+title: "Vacancy report: "
+labels: ["vacancy-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please do not include personal information such as ID numbers, phone numbers or CVs. This report is public.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is the problem?
+      options:
+        - A vacancy is missing
+        - Details are wrong (salary, closing date, centre, profession)
+        - The vacancy was withdrawn or amended
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the official advertisement
+      placeholder: https://
+  - type: input
+    id: ref
+    attributes:
+      label: Observatory ID or reference number (if known)
+      placeholder: HJO-2026-00012 or REFS/057607
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+    validations:
+      required: true

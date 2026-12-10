@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 811.8 863.5" role="img" aria-label="Solve 4 Health">
+<title>Solve 4 Health</title>
+<rect x="0" y="0" width="388.2" height="415.4" rx="68.75" fill="#00334A"/>
+<rect x="431.85" y="8.25" width="371.7" height="398.9" rx="60.5" fill="#fff" stroke="#00334A" stroke-width="16.5"/>
+<rect x="0" y="448.1" width="388.2" height="415.4" rx="68.75" fill="#CF0429"/>
+<rect x="423.6" y="448.1" width="388.2" height="415.4" rx="68.75" fill="#FF6300"/>
+<g font-family="Inter, Arial, sans-serif" font-weight="800" fill="#fff" text-anchor="middle">
+<text x="194.1" y="290" font-size="228">S</text>
+<text x="194.1" y="738" font-size="228">4</text>
+<text x="617.7" y="738" font-size="228">H</text>
+</g>
+<g font-family="Inter, Arial, sans-serif" font-weight="800" fill="#00334A" font-size="79">
+<text x="466.2" y="160">SOLVE</text>
+<text x="466.2" y="237">FOR</text>
+<text x="466.2" y="314">HEALTH</text>
+</g>
+</svg>

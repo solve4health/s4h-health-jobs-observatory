@@ -1,0 +1,7 @@
+site/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp
+.DS_Store
+build_data/
