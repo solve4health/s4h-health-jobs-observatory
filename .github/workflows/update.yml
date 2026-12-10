@@ -1,9 +1,9 @@
-name: Scheduled update
+name: Daily update
 
-# Runs on Mondays and Fridays at 06:00 SAST (04:00 UTC). Also runnable by hand from the Actions tab.
+# Runs every day at 06:00 SAST (04:00 UTC). Also runnable by hand from the Actions tab.
 on:
   schedule:
-    - cron: "0 4 * * 1,5"
+    - cron: "0 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: scheduled-update
+  group: daily-update
   cancel-in-progress: false
 
 jobs:
@@ -24,6 +24,10 @@ jobs:
       HJO_SITE_URL: ${{ vars.HJO_SITE_URL }}
       HJO_CNAME: ${{ vars.HJO_CNAME }}
       HJO_CONTACT_EMAIL: ${{ vars.HJO_CONTACT_EMAIL }}
+      HJO_TENANT_ID: ${{ secrets.HJO_TENANT_ID }}
+      HJO_CLIENT_ID: ${{ secrets.HJO_CLIENT_ID }}
+      HJO_CLIENT_SECRET: ${{ secrets.HJO_CLIENT_SECRET }}
+      HJO_ONEDRIVE_USER: ${{ secrets.HJO_ONEDRIVE_USER }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,10 +37,19 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Tests
         run: python -m pytest -q
+      - name: Pull history from S4H OneDrive
+        id: pull
+        continue-on-error: true
+        run: python -m observatory pull
       - name: Collect from official sources
         run: python -m observatory collect
       - name: Build site
         run: python -m observatory build
+      - name: Save history to S4H OneDrive
+        id: push
+        if: steps.pull.outcome == 'success'
+        continue-on-error: true
+        run: python -m observatory push
       - name: Record the run date (keeps the schedule active; no data is stored)
         run: |
           git config user.name "hjo-bot"
@@ -53,7 +66,7 @@ jobs:
         continue-on-error: true
         run: python -m observatory status
       - name: Open or update an issue when a source fails
-        if: steps.health.outcome == 'failure'
+        if: steps.health.outcome == 'failure' || steps.pull.outcome == 'failure' || steps.push.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

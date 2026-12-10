@@ -189,3 +189,26 @@ def test_site_build_escapes_payload(tmp_path, monkeypatch):
     assert not (tmp_path / "site" / "data").exists(), "no public data exports"
     assert 'id="insights"' not in html
     assert "Mpuku" not in html
+
+
+# ---------- OneDrive history store ----------
+class FakeDrive:
+    def __init__(self, files=None):
+        self.files = dict(files or {})
+    def download(self, name):
+        return self.files.get(name)
+    def upload(self, name, data):
+        self.files[name] = data
+
+
+def test_history_roundtrip_and_guard(tmp_path, monkeypatch):
+    from observatory import remote
+    monkeypatch.setattr(store, "DATA", tmp_path)
+    drive = FakeDrive({"jobs.json": b'{"version":1,"seq":{},"jobs":[]}'})
+    with pytest.raises(RuntimeError):
+        remote.push(drive)  # nothing pulled yet: must refuse to overwrite history
+    assert "jobs.json" in remote.pull(drive)
+    (tmp_path / "jobs.json").write_bytes(b'{"version":1,"jobs":[1]}')
+    assert "snapshot" in remote.push(drive, today=dt.date(2026, 12, 10))
+    assert drive.files["jobs.json"] == b'{"version":1,"jobs":[1]}'
+    assert "snapshots/2026-12-10_jobs.json" in drive.files

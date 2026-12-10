@@ -77,9 +77,13 @@ def status() -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="observatory")
-    ap.add_argument("command", choices=["collect", "build", "run", "status"])
+    ap.add_argument("command", choices=["collect", "build", "run", "status", "pull", "push"])
     ap.add_argument("--only", nargs="*", help="limit collection to these source ids")
     a = ap.parse_args(argv)
+    if a.command in ("pull", "push"):
+        from . import remote
+        print(remote.pull() if a.command == "pull" else remote.push())
+        return 0
     if a.command in ("collect", "run"):
         s = collect(a.only)
         print(json.dumps(s, indent=1, default=str)[:4000])

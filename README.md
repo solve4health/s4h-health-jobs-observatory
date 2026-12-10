@@ -7,8 +7,10 @@ A free public service that lists **publicly advertised** public sector vacancies
 It runs entirely on GitHub, with no server, database or AI service:
 
 ```
-GitHub Actions (Mondays and Fridays, 06:00 SAST)
+GitHub Actions (every day, 06:00 SAST)
+  └─ python -m observatory pull      history from S4H OneDrive (private; never stored on GitHub)
   └─ python -m observatory collect   read official sources → working data on the runner only (never committed)
+  └─ python -m observatory push      history + dated snapshot back to OneDrive
   └─ python -m observatory build     data → static site in site/
   └─ deploy to GitHub Pages          public website
   └─ python -m observatory status    opens a GitHub issue if a source fails
