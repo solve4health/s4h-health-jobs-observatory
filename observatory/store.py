@@ -71,13 +71,14 @@ def merge(store: dict, records: list[dict], today: dt.date) -> dict:
 
 
 def refresh_status(store: dict, today: dt.date) -> None:
-    from .taxonomy import classify  # re-screen stored adverts with the current rules
+    from .taxonomy import classify, occupation  # re-screen stored adverts with the current rules
     for j in store["jobs"]:
         group, label = classify(j.get("title", ""), j.get("department", ""), j.get("centre", ""))
         if not group:
             j["status"] = "excluded"
             continue
         j["group"], j["group_label"] = group, label
+        j["occupation"], j["occupation_label"] = occupation(j.get("title", ""))
         if j.get("closing_date"):
             j["status"] = "active" if j["closing_date"] >= today.isoformat() else "closed"
         else:
