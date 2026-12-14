@@ -20,7 +20,7 @@ RUNS_FILE = DATA / "runs.jsonl"
 
 UPDATE_FIELDS = ("title", "reference", "posts", "posts_stated", "department", "province",
                  "centre", "group", "group_label", "salary_text", "salary_min", "salary_max",
-                 "employment_type", "requirements", "closing_date")
+                 "employment_type", "requirements", "closing_date", "strict")
 
 
 def load_json(path: Path, default):
@@ -71,9 +71,12 @@ def merge(store: dict, records: list[dict], today: dt.date) -> dict:
 
 
 def refresh_status(store: dict, today: dt.date) -> None:
-    from .taxonomy import classify, occupation  # re-screen stored adverts with the current rules
+    from .taxonomy import classify, classify_strict, occupation  # re-screen with current rules
     for j in store["jobs"]:
-        group, label = classify(j.get("title", ""), j.get("department", ""), j.get("centre", ""))
+        if j.get("strict"):
+            group, label = classify_strict(j.get("title", ""), j.get("requirements", ""))
+        else:
+            group, label = classify(j.get("title", ""), j.get("department", ""), j.get("centre", ""))
         if not group:
             j["status"] = "excluded"
             continue

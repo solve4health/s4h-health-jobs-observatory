@@ -45,7 +45,7 @@ def collect(only: list[str] | None = None) -> dict:
             continue
         try:
             records, meta = spec["module"].collect(sess)
-            if not records:
+            if not records and not spec.get("allow_empty"):
                 raise RuntimeError(f"no health posts parsed ({json.dumps(meta)[:300]})")
             counts = merge(store, records, today)
             record_health(sid, True, len(records), meta, "", now)

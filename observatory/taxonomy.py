@@ -59,6 +59,7 @@ GROUPS: list[tuple[str, str, str, list[str]]] = [
         r"health information", r"infection prevention", r"school health",
         r"occupational health",
     ]),
+    ("regulation", "Health regulation, inspection and research", "", []),
     ("management", "Health management and leadership", "", [
         r"chief executive officer", r"\bCEO\b", r"district (?:executive )?manager",
         r"hospital manager", r"facility manager", r"\bdirector\b",
@@ -107,7 +108,8 @@ STRICT_OUTSIDE_HEALTH = re.compile(
     r"\bnurs|midwi|medical officer|medical specialist|medical practitioner|\bdoctor|dentist|dental therap|"
     r"clinical associate|oral hygien|pharmacist|physiotherap|occupational therapist|speech therap|audiolog|dietit|dietic|"
     r"psycholog|radiograph|sonograph|emergency care practitioner|paramedic|environmental health practitioner|"
-    r"forensic patholog|medical technolog|clinical technolog|optometr|biokinetic|podiatr|orthotist|prosthetist",
+    r"forensic patholog|medical technolog|clinical technolog|optometr|biokinetic|podiatr|orthotist|prosthetist|"
+    r"medical scientist|epidemiolog|patholog|clinical associate",
     re.I)
 EXCLUDE = re.compile(r"veterinar|animal health|\bdeeds\b", re.I)
 
@@ -141,3 +143,45 @@ def classify(title: str, department: str = "", centre: str = "") -> tuple[str | 
 
 def is_health_department(department: str) -> bool:
     return bool(re.search(r"\bhealth\b", department or "", re.I))
+
+
+# Health agencies, councils and universities: a post counts only if its title
+# names a health profession or its requirements ask for a health professional
+# qualification or registration (MD decision, 14 Dec 2026).
+HEALTH_REQUIREMENT = re.compile(
+    r"registration (?:as a [\w ]{3,40} )?with (?:the )?(?:HPCSA|SANC|SAPC|SADTC|SACSSP|Health Profession|South African Nursing|South African Pharmacy|Pharmacy Council|Nursing Council|Dental Technician)"
+    r"|(?:HPCSA|SANC|SAPC|SADTC)\b[^.]{0,40}regist|registered (?:with|as) (?:the )?(?:HPCSA|SANC|SAPC|a (?:pharmacist|nurse|medical|professional nurse))"
+    r"|\bMBCh?B\b|\bMMed\b|FC ?Path|Bachelor of Pharmacy|\bB ?Pharm\b|nursing (?:degree|diploma)|degree in nursing|professional nurse"
+    r"|(?:degree|diploma)[^.]{0,30}(?:health sciences?|medical technology|biomedical technology|radiography|physiotherapy|occupational therapy|dietetics|dentistry|optometry)"
+    r"|medical (?:practitioner|scientist|technologist)|pharmacist", re.I)
+
+# Where the title names no profession, a requirement may still point to one.
+_REQ_GROUPS = [
+    ("pharmacy", re.compile(r"pharmac|SAPC", re.I)),
+    ("nursing", re.compile(r"\bnurs|SANC|midwi", re.I)),
+    ("diagnostics", re.compile(r"medical technolog|medical scientist|biomedical|laborator|FC ?Path|patholog", re.I)),
+    ("medical", re.compile(r"MBCh?B|medical (?:officer|practitioner)|\bMMed\b", re.I)),
+    ("public_health", re.compile(r"epidemiolog|public health", re.I)),
+]
+
+
+def classify_strict(title: str, requirements: str = "") -> tuple[str | None, str]:
+    """Classify a post from an agency, council or university.
+
+    Kept when the title names a health profession, or when the requirements ask
+    for a health professional qualification or registration. Otherwise dropped.
+    """
+    text = " ".join((title or "").split())
+    req = " ".join((requirements or "").split())
+    if EXCLUDE.search(text):
+        return None, ""
+    if STRICT_OUTSIDE_HEALTH.search(text):
+        for gid, label, _reg, pats in _COMPILED:
+            if gid not in ("management", "regulation") and any(p.search(text) for p in pats):
+                return gid, label
+    if not HEALTH_REQUIREMENT.search(req):
+        return None, ""
+    for gid, rx in _REQ_GROUPS:
+        if rx.search(req):
+            return gid, GROUP_LABELS[gid]
+    return "regulation", GROUP_LABELS["regulation"]
