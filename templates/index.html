@@ -100,7 +100,7 @@ footer a{color:#fff}
 <section class="hero"><div class="wrap">
   <div class="eyebrow">Public sector · Across health professions</div>
   <h1>Publicly advertised public sector health jobs in South Africa</h1>
-  <p>Vacancies for doctors, nurses, dental and oral health teams, pharmacists, rehabilitation professionals, mental health, diagnostic, EMS, public health and health management staff, as published in the official government recruitment sources we monitor.</p>
+  <p>Vacancies for doctors, clinical associates, nurses, dental and oral health teams, pharmacists, rehabilitation professionals, mental health, diagnostic, EMS, public health and health management staff, as published in the official government recruitment sources we monitor.</p>
   <div class="fresh" id="fresh"><span class="dot" id="freshdot"></span><span id="freshtext"></span></div>
 </div></section>
 
@@ -117,6 +117,8 @@ footer a{color:#fff}
       <input id="q" type="search" placeholder="e.g. radiographer, Groote Schuur">
       <label for="group">Profession</label>
       <select id="group"><option value="">All professions</option></select>
+      <label for="occ">Specific profession</label>
+      <select id="occ"><option value="">Any</option></select>
       <label for="province">Province</label>
       <select id="province"><option value="">All provinces</option></select>
       <label for="etype">Employment type</label>
@@ -183,7 +185,8 @@ var soon=jobs.filter(function(j){var d=days(j.closing_date);return d!==null&&d<=
 $("stats").innerHTML=[[jobs.length,"open advertisements"],[posts,"posts, where stated"],[Object.keys(provs).length,"provinces and national"],[soon,"closing within 7 days"]].map(function(s){return "<div class=\"stat\"><b>"+s[0].toLocaleString("en-ZA")+"</b><span>"+s[1]+"</span></div>"}).join("");
 
 function opts(id,key,labelKey){var m={};jobs.forEach(function(j){m[j[key]]=j[labelKey||key]});Object.keys(m).sort(function(a,b){return String(m[a]).localeCompare(m[b])}).forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=m[k];$(id).appendChild(o)})}
-opts("group","group","group_label");opts("province","province");opts("etype","employment_type");
+opts("group","group","group_label");
+(P.occupations||[]).forEach(function(o){var n=jobs.filter(function(j){return j.occupation===o[0]}).length;var el=document.createElement("option");el.value=o[0];el.textContent=o[1]+" ("+n+")";$("occ").appendChild(el)});opts("province","province");opts("etype","employment_type");
 
 function card(j){
   var d=days(j.closing_date),badge="";
@@ -200,12 +203,12 @@ function card(j){
 }
 
 function render(){
-  var q=$("q").value.trim().toLowerCase(),g=$("group").value,p=$("province").value,e=$("etype").value,ms=+$("minsal").value,c=$("closing").value,s=$("sort").value;
+  var q=$("q").value.trim().toLowerCase(),g=$("group").value,oc=$("occ").value,p=$("province").value,e=$("etype").value,ms=+$("minsal").value,c=$("closing").value,s=$("sort").value;
   var r=jobs.filter(function(j){
-    if(g&&j.group!==g)return false; if(p&&j.province!==p)return false; if(e&&j.employment_type!==e)return false;
+    if(g&&j.group!==g)return false; if(oc&&j.occupation!==oc)return false; if(p&&j.province!==p)return false; if(e&&j.employment_type!==e)return false;
     if(ms&&!((j.salary_max||j.salary_min||0)>=ms))return false;
     if(c){var d=days(j.closing_date);if(d===null||d>+c)return false}
-    if(q){var t=[j.title,j.centre,j.department,j.province,j.group_label,j.reference,j.requirements].join(" ").toLowerCase();if(t.indexOf(q)<0)return false}
+    if(q){var t=[j.title,j.centre,j.department,j.province,j.group_label,j.occupation_label,j.reference,j.requirements].join(" ").toLowerCase();if(t.indexOf(q)<0)return false}
     return true});
   r.sort(function(a,b){
     if(s==="new")return (b.first_seen||"").localeCompare(a.first_seen||"");
@@ -214,10 +217,10 @@ function render(){
   $("count").textContent=r.length+" of "+jobs.length+" open advertisements";
   $("list").innerHTML=r.length?r.map(card).join(""):"<div class=\"empty\">No open vacancies match these filters. Try removing a filter.</div>";
 }
-["q","group","province","etype","minsal","closing","sort"].forEach(function(id){$(id).addEventListener(id==="q"?"input":"change",render)});
+["q","group","occ","province","etype","minsal","closing","sort"].forEach(function(id){$(id).addEventListener(id==="q"?"input":"change",render)});
 $("clear").addEventListener("click",function(){$("filters").reset();render()});
 $("list").addEventListener("click",function(ev){var b=ev.target.closest("[data-copy]");if(!b)return;var u=location.href.split("#")[0]+"#"+b.getAttribute("data-copy");if(navigator.clipboard)navigator.clipboard.writeText(u);b.textContent="Link copied"});
-var params=new URLSearchParams(location.search);["q","group","province"].forEach(function(k){if(params.get(k))$(k).value=params.get(k)});
+var params=new URLSearchParams(location.search);["q","group","province"].forEach(function(k){if(params.get(k))$(k).value=params.get(k)});if(params.get("profession"))$("occ").value=params.get("profession");
 render();
 if(location.hash){var el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}
 

@@ -14,15 +14,16 @@ from xml.sax.saxutils import escape
 from . import config
 from .sources import PLANNED, REGISTRY
 from .store import HEALTH_FILE, load_json, load_store
+from .taxonomy import OCCUPATIONS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site"
 
-PUBLIC_FIELDS = ("id", "title", "group", "group_label", "department", "province", "centre",
+PUBLIC_FIELDS = ("id", "title", "group", "group_label", "occupation", "occupation_label", "department", "province", "centre",
                  "posts", "posts_stated", "salary_min", "salary_max", "salary_text",
                  "employment_type", "reference", "closing_date", "first_seen", "last_seen",
                  "requirements", "links", "apply_url", "status")
-CSV_FIELDS = ("id", "status", "title", "group_label", "department", "province", "centre", "posts",
+CSV_FIELDS = ("id", "status", "title", "group_label", "occupation_label", "department", "province", "centre", "posts",
               "salary_min", "salary_max", "employment_type", "reference", "closing_date",
               "first_seen", "last_seen", "advert_url")
 
@@ -93,6 +94,7 @@ def build(today: dt.date | None = None, now: dt.datetime | None = None) -> dict:
         "jobs": [public(j) for j in active],
         "sources": rows,
         "planned": [name for name, _ in PLANNED],
+        "occupations": [[oid, label] for oid, label, _ in OCCUPATIONS],
         "any_stale": any_stale,
         "stale_note": "some sources need checking" if any_stale else "all sources current",
         "report_url": (repo_url + "/issues/new?template=report-vacancy.yml") if repo_url else "#about",

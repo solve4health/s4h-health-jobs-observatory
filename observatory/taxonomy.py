@@ -29,8 +29,8 @@ GROUPS: list[tuple[str, str, str, list[str]]] = [
         r"sub-?specialist", r"\bregistrar", r"family physician", r"\bconsultant\b",
         r"head of (?:clinical )?(?:department|unit)", r"chief specialist",
     ]),
-    ("medical", "Medical officers and clinical managers", "HPCSA", [
-        r"medical officer", r"medical practitioner", r"clinical manager",
+    ("medical", "Medical officers, clinical associates and clinical managers", "HPCSA", [
+        r"clinical associate", r"medical officer", r"medical practitioner", r"clinical manager",
         r"\bdoctor", r"medical manager", r"\bintern\b.*medical",
     ]),
     ("nursing", "Nursing and midwifery", "SANC", [
@@ -67,6 +67,29 @@ GROUPS: list[tuple[str, str, str, list[str]]] = [
     ]),
 ]
 
+# Specific professions offered as a second, finer filter. These sit inside the
+# broad groups above and are matched on the post title only. Each covers the
+# discipline (for example therapists, technicians and assistants in it).
+OCCUPATIONS: list[tuple[str, str, list[str]]] = [
+    ("clinical_associate", "Clinical associate", [r"clinical associate"]),
+    ("physiotherapy", "Physiotherapy", [r"physiotherap"]),
+    ("occupational_therapy", "Occupational therapy", [r"occupational therap"]),
+    ("radiography", "Radiography and ultrasound", [r"radiograph", r"sonograph", r"ultrasound"]),
+    ("speech_audiology", "Speech therapy and audiology", [r"speech", r"audiolog"]),
+    ("dietetics", "Dietetics and nutrition", [r"dieti[ct]i", r"nutritionist"]),
+]
+_OCC = [(oid, label, [re.compile(p, re.I) for p in pats]) for oid, label, pats in OCCUPATIONS]
+
+
+def occupation(title: str) -> tuple[str | None, str]:
+    """Return (occupation_id, label) for a specific profession, or (None, "")."""
+    text = " ".join((title or "").split())
+    for oid, label, pats in _OCC:
+        if any(p.search(text) for p in pats):
+            return oid, label
+    return None, ""
+
+
 # Words in a title that mark a health department post as non-clinical support.
 SUPPORT_LABEL = ("support", "Health support and administration", "")
 
@@ -82,7 +105,7 @@ GROUP_LABELS[SUPPORT_LABEL[0]] = SUPPORT_LABEL[1]
 # department, occupational health, social work, manager) do not qualify there.
 STRICT_OUTSIDE_HEALTH = re.compile(
     r"\bnurs|midwi|medical officer|medical specialist|medical practitioner|\bdoctor|dentist|dental therap|"
-    r"oral hygien|pharmacist|physiotherap|occupational therapist|speech therap|audiolog|dietit|dietic|"
+    r"clinical associate|oral hygien|pharmacist|physiotherap|occupational therapist|speech therap|audiolog|dietit|dietic|"
     r"psycholog|radiograph|sonograph|emergency care practitioner|paramedic|environmental health practitioner|"
     r"forensic patholog|medical technolog|clinical technolog|optometr|biokinetic|podiatr|orthotist|prosthetist",
     re.I)

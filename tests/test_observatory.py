@@ -212,3 +212,26 @@ def test_history_roundtrip_and_guard(tmp_path, monkeypatch):
     assert "snapshot" in remote.push(drive, today=dt.date(2026, 12, 10))
     assert drive.files["jobs.json"] == b'{"version":1,"jobs":[1]}'
     assert "snapshots/2026-12-10_jobs.json" in drive.files
+
+
+@pytest.mark.parametrize("title,occ", [
+    ("Clinical Associate Grade 1 to 3", "clinical_associate"),
+    ("Physiotherapist Grade 1 to 3 (6/8TH)", "physiotherapy"),
+    ("Occupational Therapist Grade 1 to 3 (Sessional)", "occupational_therapy"),
+    ("Occupational Therapy Technician Grade 1 – 3", "occupational_therapy"),
+    ("Ultrasound Radiographer/ Sonographer Grade 1-3", "radiography"),
+    ("Sessional Diagnostic Radiographer", "radiography"),
+    ("Chief Speech and Audiology (Grade 1)", "speech_audiology"),
+    ("Dietician Grade 1", "dietetics"),
+    ("Occupational Health Nurse", None),
+    ("Professional Nurse PN-A2", None),
+])
+def test_occupation(title, occ):
+    from observatory.taxonomy import occupation
+    assert occupation(title)[0] == occ
+
+
+def test_clinical_associate_group():
+    from observatory.taxonomy import classify
+    assert classify("Clinical Associate Grade 1", "Department of Health")[0] == "medical"
+    assert classify("Clinical Associate", "Department of Correctional Services")[0] == "medical"
